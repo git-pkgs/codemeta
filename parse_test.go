@@ -38,6 +38,7 @@ func TestJSONConformance(t *testing.T) {
 		{"low surrogate", `{"a":"\udc00"}`, "lone_surrogate", codemeta.ErrSyntax},
 		{"bad pair", `{"a":"\ud800\u0061"}`, "lone_surrogate", codemeta.ErrSyntax},
 		{"nul", "{\"a\":\"\x00\"}", "syntax", codemeta.ErrSyntax},
+		{"invalid escape", `{"a":"\q"}`, "syntax", codemeta.ErrSyntax},
 		{"utf8", "{\"a\":\"\xff\"}", "syntax", codemeta.ErrSyntax},
 		{"bom", "\xef\xbb\xbf{}", "bom", codemeta.ErrUnsupported},
 		{"extra", "{}{}", "syntax", codemeta.ErrSyntax},
@@ -110,6 +111,7 @@ func TestParseLimits(t *testing.T) {
 		{`{"x":[]}`, codemeta.ParseOptions{MaxDepth: 1}, "depth_limit"},
 		{`{"x":null}`, codemeta.ParseOptions{MaxNodes: 2}, "node_limit"},
 		{`{"x":"é"}`, codemeta.ParseOptions{MaxStringBytes: 2}, "string_limit"},
+		{`{"x":"\u00e9"}`, codemeta.ParseOptions{MaxStringBytes: 2}, "string_limit"},
 		{`{"x":123}`, codemeta.ParseOptions{MaxStringBytes: 3}, "string_limit"},
 	}
 	for _, tc := range cases {
@@ -124,7 +126,7 @@ func TestParseLimits(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	for _, input := range []string{`{}`, `{"x":null}`, `{"x":"é"}`} {
+	for _, input := range []string{`{}`, `{"x":null}`, `{"x":"é"}`, `{"x":"\u00e9"}`} {
 		if _, err := codemeta.Read(strings.NewReader(input), codemeta.ParseOptions{MaxBytes: int64(len(input)), MaxDepth: 2, MaxNodes: 3, MaxStringBytes: 3}); err != nil {
 			t.Fatal(err)
 		}
